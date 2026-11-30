@@ -699,7 +699,7 @@ class NotebookServiceTest {
     Map<String, Object> runnerParams = Collections.singletonMap("name", "runner value");
 
     reset(callback);
-    assertTrue(notebook.processNote(noteId,
+    assertTrue(notebook.<Boolean>processNote(noteId,
       note -> notebookService.runParagraph(note, paragraph.getId(), "Injected title",
           "invalid_code", runnerParams, Collections.singletonMap("colWidth", 12), null,
           false, true, runner, callback)));
@@ -715,7 +715,7 @@ class NotebookServiceTest {
     ServiceContext writer = new ServiceContext(new AuthenticationInfo("writer"),
         Collections.singleton("writer"));
     reset(callback);
-    assertTrue(notebook.processNote(noteId,
+    assertTrue(notebook.<Boolean>processNote(noteId,
       note -> notebookService.runParagraph(note, paragraph.getId(), "Writer title",
           "invalid_code", Collections.emptyMap(), Collections.singletonMap("colWidth", 12), null,
           false, true, writer, callback)));

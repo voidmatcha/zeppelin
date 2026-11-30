@@ -1085,7 +1085,7 @@ class NotebookServerTest extends AbstractTestRestApi {
       authorizationService.setRunners(noteId, Collections.singleton("anonymous"));
       String paragraphId = notebook.processNote(noteId,
         note -> {
-          Paragraph paragraph = note.getParagraph(0);
+          Paragraph paragraph = note.addNewParagraph(anonymous);
           paragraph.setText("%md stored");
           return paragraph.getId();
         });
@@ -1099,6 +1099,9 @@ class NotebookServerTest extends AbstractTestRestApi {
           .put("params", Collections.emptyMap())
           .put("config", Collections.emptyMap())
           .toJson());
+
+      await().atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(100))
+          .until(checkParagraphStatus(noteId, paragraphId, Status.FINISHED));
 
       notebook.processNote(noteId,
         note -> {
