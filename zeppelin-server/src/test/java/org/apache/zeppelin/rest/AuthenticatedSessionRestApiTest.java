@@ -114,6 +114,29 @@ class AuthenticatedSessionRestApiTest extends AbstractTestRestApi {
     }
   }
 
+  @Test
+  void administratorsCanManageOtherUsersSessions() throws IOException {
+    zConf = zeppelin.getZeppelinConfiguration();
+    SessionInfo session = createSession("user1", "password2");
+    String path = "/session/" + session.getSessionId();
+    try {
+      assertEquals(Set.of(session.getSessionId()), listedSessions("/session", "admin", "password1"));
+      try (CloseableHttpResponse response = httpGet(path, "admin", "password1")) {
+        assertEquals(OK.getStatusCode(), response.getStatusLine().getStatusCode());
+      }
+      try (CloseableHttpResponse response = httpDelete(path, "admin", "password1")) {
+        assertEquals(OK.getStatusCode(), response.getStatusLine().getStatusCode());
+      }
+      try (CloseableHttpResponse response = httpGet(path, "user1", "password2")) {
+        assertEquals(NOT_FOUND.getStatusCode(), response.getStatusLine().getStatusCode());
+      }
+    } finally {
+      try (CloseableHttpResponse ignored = httpDelete(path, "user1", "password2")) {
+        // Ensure a failed administrator assertion does not leave a session behind.
+      }
+    }
+  }
+
   private SessionInfo createSession(String user, String password) throws IOException {
     try (CloseableHttpResponse response = httpPost("/session?interpreter=md", "", user, password)) {
       assertEquals(OK.getStatusCode(), response.getStatusLine().getStatusCode());

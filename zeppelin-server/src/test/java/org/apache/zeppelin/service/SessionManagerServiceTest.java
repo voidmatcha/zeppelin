@@ -18,6 +18,7 @@ package org.apache.zeppelin.service;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import org.apache.zeppelin.common.SessionInfo;
 import org.apache.zeppelin.conf.ZeppelinConfiguration;
 import org.apache.zeppelin.interpreter.ExecutionContext;
@@ -83,6 +84,34 @@ class SessionManagerServiceTest {
     assertEquals(List.of(session), service.listSessions("md", owner));
     assertTrue(service.listSessions("shell", owner).isEmpty());
     assertEquals(session, service.getSessionInfo(sessionId, owner));
+  }
+
+  @Test
+  void adminRoleCanManageSessionsButAdminUsernameCannot() throws Exception {
+    SessionInfo session = service.createSession("md", owner);
+    String sessionId = session.getSessionId();
+    AuthenticationInfo adminNameOnly = new AuthenticationInfo("admin");
+    assertTrue(service.listSessions(null, adminNameOnly).isEmpty());
+    assertNull(service.getSessionInfo(sessionId, adminNameOnly));
+    assertFalse(service.stopSession(sessionId, adminNameOnly));
+
+    AuthenticationInfo administrator = new AuthenticationInfo("operator");
+    administrator.setRoles(Set.of("admin"));
+    assertEquals(List.of(session), service.listSessions(null, administrator));
+    assertEquals(List.of(session), service.listSessions("md", administrator));
+    assertTrue(service.listSessions("shell", administrator).isEmpty());
+    assertEquals(session, service.getSessionInfo(sessionId, administrator));
+
+    ManagedInterpreterGroup group = mock(ManagedInterpreterGroup.class);
+    InterpreterSetting setting = mock(InterpreterSetting.class);
+    when(settings.getInterpreterGroupById(sessionId)).thenReturn(group);
+    when(group.getInterpreterSetting()).thenReturn(setting);
+    assertTrue(service.stopSession(sessionId, administrator));
+    ArgumentCaptor<ExecutionContext> context = ArgumentCaptor.forClass(ExecutionContext.class);
+    verify(setting).closeInterpreters(context.capture());
+    assertEquals(owner.getUser(), context.getValue().getUser());
+    verify(notebook).removeNote(session.getNoteId(), administrator);
+    assertNull(service.getSessionInfo(sessionId, administrator));
   }
 
   @Test

@@ -108,10 +108,10 @@ public class SessionManagerService {
   }
 
   /**
-   * Stop the caller's session and remove its backing note.
+   * Stop a session accessible to its owner or an administrator and remove its backing note.
    */
   public boolean stopSession(String sessionId, AuthenticationInfo subject) throws IOException {
-    Session session = getOwnedSession(sessionId, subject);
+    Session session = getAccessibleSession(sessionId, subject);
     if (session == null) {
       return false;
     }
@@ -139,16 +139,22 @@ public class SessionManagerService {
     sessions.remove(session.info.getSessionId(), session);
   }
 
-  private Session getOwnedSession(String sessionId, AuthenticationInfo subject) {
+  private Session getAccessibleSession(String sessionId, AuthenticationInfo subject) {
     Session session = sessions.get(sessionId);
-    return session != null && session.owner.equals(subject.getUser()) ? session : null;
+    return session != null && canAccess(session, subject) ? session : null;
+  }
+
+  private boolean canAccess(Session session, AuthenticationInfo subject) {
+    // AuthenticationInfo roles are supplied by the server authentication service.
+    return session.owner.equals(subject.getUser())
+        || subject.getRoles() != null && subject.getRoles().contains("admin");
   }
 
   /**
-   * Get and refresh the caller's session.
+   * Get and refresh a session accessible to its owner or an administrator.
    */
   public SessionInfo getSessionInfo(String sessionId, AuthenticationInfo subject) {
-    Session session = getOwnedSession(sessionId, subject);
+    Session session = getAccessibleSession(sessionId, subject);
     return session == null ? null : getCurrentSessionInfo(session);
   }
 
@@ -185,12 +191,12 @@ public class SessionManagerService {
   }
 
   /**
-   * List the caller's sessions, optionally filtered by interpreter.
+   * List sessions accessible to the caller, optionally filtered by interpreter.
    */
   public List<SessionInfo> listSessions(String interpreter, AuthenticationInfo subject) {
     List<SessionInfo> sessionList = new ArrayList<>();
     for (Session session : sessions.values()) {
-      if (!session.owner.equals(subject.getUser())
+      if (!canAccess(session, subject)
           || (StringUtils.isNotBlank(interpreter)
               && !interpreter.equals(session.info.getInterpreter()))) {
         continue;
