@@ -112,6 +112,14 @@ function setupHterm() {
             app.resizeTerminal(columns, rows);
         };
 
+        if (window.parent !== window && noteId && paragraphId &&
+            /^[A-Za-z0-9_-]{43}$/.test(terminalChallenge)) {
+            window.parent.postMessage({
+                type: "ZEPPELIN_TERMINAL_AUTH_REQUEST",
+                noteId, paragraphId, challenge: terminalChallenge
+            }, "*");
+        }
+
         // You can call io.push() to foreground a fresh io context, which can
         // be used to give control of the terminal to something else.  When that
         // thing is complete, should call io.pop() to restore control to the
