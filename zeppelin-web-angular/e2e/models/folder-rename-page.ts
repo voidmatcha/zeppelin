@@ -64,6 +64,8 @@ export class FolderRenamePage extends BasePage {
     await renameIcon.click({ force: true }); // JUSTIFIED: icon is only actionable after CSS-:hover; force bypasses the actionability check that fails before hover state propagates
 
     await this.renameModal.waitFor({ state: 'visible', timeout: 3000 });
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(this.renameInput).toBeFocused();
   }
 
   async enterNewName(name: string): Promise<void> {

@@ -99,6 +99,7 @@ test.describe('Home Page Note Operations', () => {
       await expect(page.locator('zeppelin-note-rename, [role="dialog"].ant-modal').first()).toBeVisible({
         timeout: 5000
       });
+      await expect(page.locator('zeppelin-note-rename').getByPlaceholder('Insert New Name')).toBeFocused();
     });
   });
 
@@ -171,18 +172,9 @@ test.describe('Home Page Note Operations', () => {
       const maxLengthAttr = await notebookNameInput.getAttribute('maxlength');
       const longName = `_e2e_ml_${'a'.repeat(300)}`;
 
-      await expect(async () => {
-        await notebookNameInput.click();
-        await notebookNameInput.fill(longName);
-        await notebookNameInput.evaluate((el: HTMLInputElement) => {
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        const value = await notebookNameInput.inputValue();
-        if (value.length === 0 || value === 'Untitled Note 1') {
-          throw new Error(`note name fill retry: got "${value}"`);
-        }
-      }).toPass({ timeout: 15000, intervals: [200, 500, 1000, 2000] });
+      await notebookNameInput.fill(longName);
+      // Capped or not, the value starts with what was typed once the fill has taken.
+      await expect(notebookNameInput).toHaveValue(/^_e2e_ml_a+$/);
       const actualValue = await notebookNameInput.inputValue();
 
       // Must have content — input did not silently reject the fill

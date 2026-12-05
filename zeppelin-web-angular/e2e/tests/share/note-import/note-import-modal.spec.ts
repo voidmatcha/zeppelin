@@ -111,6 +111,14 @@ test.describe('Note Import Modal', () => {
     }
   });
 
+  test('Given user clicks Import Note, When the modal finishes opening, Then the import name field should have focus', async ({
+    page
+  }) => {
+    await expect(noteImportModal.importAsInput).toBeFocused();
+    await page.keyboard.type('typed');
+    await expect(noteImportModal.importAsInput).toHaveValue(/typed/);
+  });
+
   test('Given Import Note modal is open, When entering import name, Then name should be set', async () => {
     const importName = `Imported Note ${Date.now()}`;
     await noteImportModal.setImportAsName(importName);

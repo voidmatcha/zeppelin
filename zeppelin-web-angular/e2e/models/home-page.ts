@@ -105,6 +105,8 @@ export class HomePage extends BasePage {
   async clickCreateNewNote(): Promise<void> {
     await this.nodeList.createNewNoteLink.click({ timeout: 15000 });
     await this.createNoteModal.waitFor({ state: 'visible' });
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(this.notebookNameInput).toBeFocused();
   }
 
   async createNote(notebookName: string): Promise<void> {
@@ -129,6 +131,8 @@ export class HomePage extends BasePage {
 
   async clickImportNote(): Promise<void> {
     await this.nodeList.importNoteLink.click({ timeout: 15000 });
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(this.page.locator('zeppelin-note-import input[name="noteImportName"]')).toBeFocused();
   }
 
   async filterNotes(searchTerm: string): Promise<void> {

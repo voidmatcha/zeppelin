@@ -10,7 +10,7 @@
  * limitations under the License.
  */
 
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { BasePage } from './base-page';
 
 export class NodeListPage extends BasePage {
@@ -35,10 +35,14 @@ export class NodeListPage extends BasePage {
 
   async clickImportNote(): Promise<void> {
     await this.importNoteButton.click();
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(this.page.locator('zeppelin-note-import input[name="noteImportName"]')).toBeFocused();
   }
 
   async clickCreateNewNote(): Promise<void> {
     await this.createNewNoteButton.click();
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(this.page.locator('zeppelin-note-create input[name="noteName"]')).toBeFocused();
   }
 
   noteLinkByName(noteName: string): Locator {
