@@ -37,8 +37,20 @@ test.describe('Notebook Repository - save reloads the note tree', () => {
       // mounted, which leaves the broadcast as the only thing that can change it.
       const watcher = await context.newPage();
       const actor = await context.newPage();
-      const noteName = `NotebookRepoReload_${Date.now()}`;
+      const noteName = `NotebookRepoReload_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       let noteId = '';
+
+      // Note lists the watcher receives, with the time each arrived.
+      const noteLists: { at: number; hasNote: boolean }[] = [];
+      watcher.on('websocket', socket =>
+        socket.on('framereceived', ({ payload }) => {
+          const message = JSON.parse(payload.toString()) as { op?: string; data?: { notes?: { path?: string }[] } };
+          if (message.op === 'NOTES_INFO') {
+            const hasNote = (message.data?.notes ?? []).some(note => note.path === `/${noteName}`);
+            noteLists.push({ at: Date.now(), hasNote });
+          }
+        })
+      );
 
       try {
         await watcher.goto('/#/');
@@ -57,21 +69,32 @@ test.describe('Notebook Repository - save reloads the note tree', () => {
         const repoName = (await reposPage.repositoryItems.first().getAttribute('data-repo-name')) || '';
         const repoItem = new NotebookRepoItemPage(actor, repoName);
 
-        await test.step('Given a note created out of band, which no broadcast has announced', async () => {
+        await test.step('Given a note created over REST, which does not broadcast the list', async () => {
           await expect(noteTree.noteLinkByName(noteName)).toHaveCount(0);
           noteId = await createNoteAtRoot(actor, noteName);
-          // Creating a note over REST does not broadcast the list, so a tree
-          // that picked this up on its own would make the assertion after the
-          // save meaningless.
-          await expect(noteTree.noteLinkByName(noteName)).toHaveCount(0);
+          // Do not assert that the tree still lacks the note here. Other tests running in
+          // parallel delete, clone or rename notes over REST, and each of those broadcasts
+          // the full list to every client, this one included.
         });
+
+        let savedAt = 0;
 
         await test.step('When the repository settings are saved unchanged', async () => {
           await repoItem.clickEdit();
+          const saved = actor.waitForResponse(
+            response => response.request().method() === 'PUT' && response.url().endsWith('/api/notebook-repositories')
+          );
+          savedAt = Date.now();
           await repoItem.clickSave();
+          expect((await saved).ok(), 'Save notebook repository settings').toBe(true);
         });
 
-        await test.step('Then the note tree of the other client picks the note up', async () => {
+        await test.step('Then the other client receives a reloaded list and shows the note', async () => {
+          await expect
+            .poll(() => noteLists.some(list => list.at >= savedAt && list.hasNote), {
+              message: 'A note list with the new note arrives after the save'
+            })
+            .toBe(true);
           await expect(noteTree.noteLinkByName(noteName)).toHaveCount(1, { timeout: 20000 });
         });
       } finally {
