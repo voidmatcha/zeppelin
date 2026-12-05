@@ -10,8 +10,10 @@
  * limitations under the License.
  */
 
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { BasePage } from './base-page';
+import { NoteCreateModal } from './note-create-modal';
+import { NoteImportModal } from './note-import-modal';
 
 export class NodeListPage extends BasePage {
   readonly nodeListContainer: Locator;
@@ -35,10 +37,14 @@ export class NodeListPage extends BasePage {
 
   async clickImportNote(): Promise<void> {
     await this.importNoteButton.click();
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(new NoteImportModal(this.page).importAsInput).toBeFocused();
   }
 
   async clickCreateNewNote(): Promise<void> {
     await this.createNewNoteButton.click();
+    // ng-zorro moves focus into the dialog while it opens; the name field gets it last.
+    await expect(new NoteCreateModal(this.page).noteNameInput).toBeFocused();
   }
 
   noteLinkByName(noteName: string): Locator {
