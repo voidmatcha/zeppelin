@@ -10,7 +10,7 @@
  * limitations under the License.
  */
 
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { BasePage } from './base-page';
 
 export interface RepositoryProxyCredentials {
@@ -22,6 +22,7 @@ export interface RepositoryProxyCredentials {
 
 export class InterpreterRepositoryModal extends BasePage {
   readonly repositoryTrigger: Locator;
+  readonly repositoryPanel: Locator;
   readonly createRepositoryTag: Locator;
   readonly dialog: Locator;
   readonly idInput: Locator;
@@ -42,6 +43,7 @@ export class InterpreterRepositoryModal extends BasePage {
   constructor(page: Page) {
     super(page);
     this.repositoryTrigger = page.getByRole('button', { name: 'Repository', exact: true });
+    this.repositoryPanel = page.getByTestId('interpreter-repositories');
     this.createRepositoryTag = page.getByTestId('create-interpreter-repository');
     this.dialog = page.getByRole('dialog').filter({
       has: page.getByText('Add New Repository', { exact: true })
@@ -68,9 +70,17 @@ export class InterpreterRepositoryModal extends BasePage {
   }
 
   async openCreateModal(): Promise<void> {
-    await this.repositoryTrigger.click();
+    // The trigger toggles the panel, so only click it while the panel is collapsed.
+    if (await this.repositoryPanel.isHidden()) {
+      await this.repositoryTrigger.click();
+    }
+    // The collapse panel clips its content while expanding; clicking "+" mid-transition scrolls the
+    // panel and the button then moves with the growing height, so the click can miss it.
+    await expect(this.repositoryPanel).toHaveCSS('opacity', '1');
     await this.createRepositoryTag.click();
     await this.idInput.waitFor({ state: 'visible' });
+    // The dialog takes focus one frame after it opens. Typing before that can lose the text.
+    await expect(this.dialog).toBeFocused();
   }
 
   async selectUrlProtocol(protocol: 'http://' | 'https://' | 'file://'): Promise<void> {
