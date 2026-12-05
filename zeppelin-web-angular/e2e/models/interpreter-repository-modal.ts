@@ -74,6 +74,8 @@ export class InterpreterRepositoryModal extends BasePage {
     await expect(this.page.getByTestId('interpreter-repositories')).toHaveCSS('opacity', '1');
     await this.createRepositoryTag.click();
     await this.idInput.waitFor({ state: 'visible' });
+    // The dialog takes focus one frame after it opens. Typing before that can lose the text.
+    await expect(this.dialog).toBeFocused();
   }
 
   async selectUrlProtocol(protocol: 'http://' | 'https://' | 'file://'): Promise<void> {
