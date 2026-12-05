@@ -1,0 +1,91 @@
+name: e2e-stress
+
+on:
+  push:
+    branches:
+      - 'stress-*'
+
+env:
+  MAVEN_OPTS: >-
+      -Xms1024M -Xmx2048M -XX:MaxMetaspaceSize=1024m -XX:-UseGCOverheadLimit
+      -Dhttp.keepAlive=false
+      -Dmaven.wagon.http.pool=false
+      -Dmaven.wagon.http.retryHandler.count=3
+  MAVEN_ARGS: >-
+      -B --no-transfer-progress
+  ZEPPELIN_HELIUM_REGISTRY: helium
+  SPARK_LOCAL_IP: 127.0.0.1
+  ZEPPELIN_LOCAL_IP: 127.0.0.1
+  ZEPPELIN_E2E_TEST_NOTEBOOK_DIR: '/tmp/zeppelin-e2e-notebooks'
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      ZEPPELIN_NOTEBOOK_STORAGE: org.apache.zeppelin.notebook.repo.VFSNotebookRepo
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/tune-runner-vm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 11
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('zeppelin-web-angular/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/org/apache/zeppelin/
+            ~/.spark-dist
+            ~/.cache
+          key: ${{ runner.os }}-zeppelin-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-zeppelin-
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          activate-environment: python_only
+          python-version: 3.9
+          auto-activate: false
+          use-mamba: true
+          channels: conda-forge,defaults
+          channel-priority: strict
+      - name: Install application
+        run: ./mvnw clean install -DskipTests -am -pl python,zeppelin-jupyter-interpreter,zeppelin-web,zeppelin-web-angular -Pweb-classic ${MAVEN_ARGS}
+      - name: Stress interpreter-repositories spec (100x, no retries)
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          mkdir -p "$ZEPPELIN_E2E_TEST_NOTEBOOK_DIR"
+          export ZEPPELIN_NOTEBOOK_DIR="$ZEPPELIN_E2E_TEST_NOTEBOOK_DIR"
+          trap '"${GITHUB_WORKSPACE}/bin/zeppelin-daemon.sh" stop || true' EXIT
+          "${GITHUB_WORKSPACE}/bin/zeppelin-daemon.sh" start
+          cd zeppelin-web-angular
+          xvfb-run --auto-servernum --server-args="-screen 0 1024x768x24" \
+            ./node/npm run e2e -- tests/share/note-create tests/share/note-import tests/share/folder-rename \
+            tests/share/node-list tests/home/home-page-note-operations.spec.ts \
+            tests/notebook/main/notebook-navigation.spec.ts \
+            --project=${{ matrix.browser }} --repeat-each=10 --retries=0 --reporter=list \
+            | tee ../stress.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: stress-${{ matrix.browser }}
+          path: |
+            zeppelin-web-angular/playwright-report/
+            stress.log
