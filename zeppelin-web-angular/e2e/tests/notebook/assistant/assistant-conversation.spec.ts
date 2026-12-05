@@ -519,4 +519,105 @@ test.describe('Notebook AI Assistant conversations over REST and WebSocket', () 
     expect(await original!.evaluate(element => element.isConnected)).toBe(true);
     await expect(assistant.question).toBeEditable();
   });
+
+  // TEMP (internal review, not for merge): real input devices instead of scrollTop assignment.
+  const zzTop = async (locator: ReturnType<typeof assistant.messages.getByText>) => {
+    const [p, v] = await Promise.all([locator.boundingBox(), assistant.messages.boundingBox()]);
+    return p!.y - v!.y;
+  };
+  // Wait for smooth scrolling to finish: scrollTop unchanged across two reads 250ms apart.
+  const zzSettle = async () => {
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await assistant.messages.evaluate(element => element.scrollTop);
+        const stable = now === last;
+        last = now;
+        return stable;
+      }, { intervals: [250] })
+      .toBe(true);
+  };
+  const zzMarkVisibleParagraph = () =>
+    assistant.messages.evaluate(viewport => {
+      const top = viewport.getBoundingClientRect().top;
+      const bottom = top + viewport.clientHeight;
+      const visible = [...viewport.querySelectorAll('[data-assistant-content] p')].find(p => {
+        const r = p.getBoundingClientRect();
+        return r.top >= top && r.bottom <= bottom;
+      });
+      visible?.setAttribute('data-zz-anchor', '');
+    });
+  for (const device of ['wheel', 'PageUp'] as const) {
+    test(`ZZ ${device}: scrolling up during streaming keeps the passage and shows Jump`, async ({ page }) => {
+      const jump = page.getByRole('button', { name: 'Jump to latest', exact: true });
+      await streamRevenue();
+      const box = (await assistant.messages.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      if (device === 'PageUp') await assistant.messages.focus();
+      await expect(async () => {
+        if (device === 'wheel') await page.mouse.wheel(0, -400);
+        else await page.keyboard.press('PageUp');
+        expect(await distanceFromBottom()).toBeGreaterThan(200);
+      }).toPass({ timeout: 10000 });
+      await zzSettle();
+      await zzMarkVisibleParagraph();
+      const anchor = assistant.messages.locator('[data-zz-anchor]');
+      await expect(anchor).toBeInViewport();
+      const before = await zzTop(anchor);
+      await assistant.question.focus();
+      const newText = `ZZ ${device}: new text while reading an earlier passage.`;
+      wire.appendRunDelta(0, `\n\n${newText}`);
+      await expect(assistant.messages.getByText(newText, { exact: true })).toBeAttached();
+      await expect(jump).toBeVisible();
+      await expect.poll(async () => Math.abs((await zzTop(anchor)) - before)).toBeLessThanOrEqual(1);
+      expect(await distanceFromBottom()).toBeGreaterThan(200);
+    });
+  }
+
+  test('ZZ wheel racing with deltas: does not snap back to the bottom', async ({ page }) => {
+    await streamRevenue();
+    const box = (await assistant.messages.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 8; i++) {
+      wire.appendRunDelta(0, `\n\nZZ race delta ${i} with enough words to add a line or two of text.`);
+      await page.mouse.wheel(0, -150);
+    }
+    await zzSettle();
+    const distance = await distanceFromBottom();
+    console.log(`[zz-race] distance=${distance}`);
+    test.info().annotations.push({ type: 'zz-race', description: `distance=${distance}` });
+    expect(distance).toBeGreaterThan(600);
+  });
+
+  test('ZZ failed image load while scrolled up: no Jump, reading position kept', async ({ page }) => {
+    const jump = page.getByRole('button', { name: 'Jump to latest', exact: true });
+    await streamRevenue();
+    const imageUrl = 'https://example.com/zz-broken-chart.svg';
+    await page.route(imageUrl, route => route.fulfill({ status: 404, body: '' }));
+    wire.appendRunDelta(0, `\n\nChart follows.\n\n![Broken chart](${imageUrl})\n\n${'Trailing text after the chart. '.repeat(40)}`);
+    const loadImage = assistant.messages.getByRole('button', { name: 'Load image: Broken chart' });
+    await expect(loadImage).toBeAttached();
+    const description = assistant.messages.getByText('Image description: Broken chart');
+    await loadImage.evaluate(async button => {
+      const viewport = button.closest('[role="region"]') as HTMLElement;
+      const { promise, resolve } = Promise.withResolvers<void>();
+      viewport.addEventListener('scroll', () => resolve(), { once: true });
+      viewport.scrollTop += button.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 40;
+      await promise;
+    });
+    await zzSettle();
+    expect(await distanceFromBottom()).toBeGreaterThan(48);
+    const before = await zzTop(description);
+    await loadImage.click();
+    await expect(assistant.messages.getByText('Image could not be loaded.')).toBeVisible();
+    await assistant.messages.getByRole('button', { name: /Retry image/ }).click();
+    await expect(assistant.messages.getByText('Image could not be loaded.')).toBeVisible();
+    await zzSettle();
+    const drift = Math.abs((await zzTop(description)) - before);
+    const jumpShown = await jump.isVisible();
+    console.log(`[zz-image] drift=${drift} jump=${jumpShown}`);
+    expect(jumpShown).toBe(false);
+    expect(drift).toBeLessThanOrEqual(1);
+  });
+
 });
