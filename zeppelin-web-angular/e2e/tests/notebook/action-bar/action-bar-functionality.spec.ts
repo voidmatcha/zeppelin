@@ -181,6 +181,16 @@ test.describe('Notebook Action Bar Functionality', () => {
     await expect(actionBarPage.reloadButton).toBeEnabled();
   });
 
+  test('Given the clone dialog is opening, When it finishes opening, Then the note name field should have focus', async ({
+    page
+  }) => {
+    await actionBarPage.cloneButton.click();
+    const noteNameInput = page.locator('zeppelin-note-create input[name="noteName"]');
+    await expect(noteNameInput).toBeFocused();
+    await page.keyboard.type('-typed');
+    await expect(noteNameInput).toHaveValue(/-typed/);
+  });
+
   test('downloads converted ipynb once per click after SPA reopen and preserves zpln export', async ({ page }) => {
     const notebook = testNotebook;
     const downloads: Download[] = [];

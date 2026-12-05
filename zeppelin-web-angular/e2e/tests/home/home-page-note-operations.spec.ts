@@ -99,6 +99,7 @@ test.describe('Home Page Note Operations', () => {
       await expect(page.locator('zeppelin-note-rename, [role="dialog"].ant-modal').first()).toBeVisible({
         timeout: 5000
       });
+      await expect(page.locator('zeppelin-note-rename').getByPlaceholder('Insert New Name')).toBeFocused();
     });
   });
 
