@@ -41,6 +41,14 @@ test.describe('Note Create Modal', () => {
     await expect(noteCreateModal.folderInfoAlert).toContainText('/');
   });
 
+  test('Given user clicks Create New Note, When the modal finishes opening, Then the note name field should keep focus', async ({
+    page
+  }) => {
+    await expect(noteCreateModal.noteNameInput).toBeFocused();
+    await page.keyboard.type('-typed');
+    await expect(noteCreateModal.noteNameInput).toHaveValue(/-typed/);
+  });
+
   test('Given Create Note modal is open, When checking default note name, Then auto-generated name should follow pattern', async () => {
     const noteName = await noteCreateModal.getNoteName();
     expect(noteName).toMatch(/Untitled Note \d+/);
