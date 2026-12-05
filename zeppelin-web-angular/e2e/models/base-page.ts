@@ -94,6 +94,19 @@ export class BasePage {
     }
   }
 
+  // ng-zorro moves focus into a modal one frame after it opens and again when its opening
+  // animation ends. Text typed before then can be lost, so wait until no modal is still opening,
+  // focus is inside a modal, and two more frames have passed for any focus scheduled after render.
+  async waitForModalOpened(): Promise<void> {
+    await expect(this.page.locator('.ant-modal.ant-zoom-enter')).toHaveCount(0);
+    await expect
+      .poll(() => this.page.evaluate(() => !!document.activeElement?.closest('nz-modal-container')))
+      .toBe(true);
+    await this.page.evaluate(
+      () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+  }
+
   async fillAndVerifyInput(
     locator: Locator,
     value: string,
@@ -103,6 +116,9 @@ export class BasePage {
 
     await expect(locator).toBeVisible({ timeout });
     await expect(locator).toBeEnabled({ timeout: 5000 });
+    if (await locator.evaluate(el => !!el.closest('nz-modal-container'))) {
+      await this.waitForModalOpened();
+    }
 
     // Ant-modal autofocus + Angular form initialization race: any of fill / type /
     // pressSequentially can land BEFORE the form-control's initial value sync,
