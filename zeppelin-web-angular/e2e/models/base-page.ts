@@ -119,26 +119,22 @@ export class BasePage {
 
     await expect(locator).toBeVisible({ timeout });
     await expect(locator).toBeEnabled({ timeout: 5000 });
+
     if (await locator.evaluate(el => !!el.closest('nz-modal-container'))) {
+      // Inside a modal the only thing that loses the text is ng-zorro moving focus while the modal
+      // opens. Once that is over, a single fill is enough.
       await this.waitForModalOpened();
+      await locator.fill(value);
+      await expect(locator).toHaveValue(value);
+      return;
     }
 
-    // Ant-modal autofocus + Angular form initialization race: any of fill / type /
-    // pressSequentially can land BEFORE the form-control's initial value sync,
-    // after which Angular silently resets the input back to the model's initial
-    // value (placeholder). ng-dirty is set but the visible value is wrong.
+    // Outside modals, retry until the value sticks. The notebook title, for example, reopens its
+    // editor on click and resets the edited text when a new title arrives from the server.
     await expect(async () => {
       await locator.click();
       await locator.fill(value);
-      await locator.evaluate((el: HTMLInputElement) => {
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      // Verify the value stuck — if Angular reset it, this throws and toPass retries.
-      const actual = await locator.inputValue();
-      if (actual !== value) {
-        throw new Error(`fillAndVerifyInput retry: expected "${value}" got "${actual}"`);
-      }
+      await expect(locator).toHaveValue(value, { timeout: 1000 });
     }).toPass({ timeout: 15000, intervals: [200, 500, 1000, 2000] });
   }
 }
