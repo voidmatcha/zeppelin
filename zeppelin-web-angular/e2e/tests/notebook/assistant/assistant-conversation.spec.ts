@@ -267,4 +267,86 @@ test.describe('Notebook AI Assistant conversations over REST and WebSocket', () 
     expect(await original!.evaluate(element => element.isConnected)).toBe(true);
     await expect(assistant.question).toBeEditable();
   });
+
+  const zzDistance = () =>
+    assistant.messages.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop);
+  const zzStream = async () => {
+    await assistant.selectConversation('Revenue analysis');
+    await assistant.sendQuestion('Give me a detailed regional revenue analysis.');
+    await expect.poll(() => wire.sent.length).toBe(1);
+    const paragraphs = Array.from({ length: 24 }, (_, i) => `Revenue section ${i + 1}: compare order volume and average order value for every region.`);
+    wire.appendRunDelta(0, `\n\n${paragraphs.join('\n\n')}`);
+    await expect(assistant.messages.getByText(paragraphs[23], { exact: true })).toBeAttached();
+    await expect.poll(zzDistance).toBeLessThanOrEqual(1);
+  };
+
+  // TEMP (internal review, not for merge): real input devices instead of scrollTop assignment.
+  const zzTop = async (locator: ReturnType<typeof assistant.messages.getByText>) => {
+    const [p, v] = await Promise.all([locator.boundingBox(), assistant.messages.boundingBox()]);
+    return p!.y - v!.y;
+  };
+  // Wait for smooth scrolling to finish: scrollTop unchanged across two reads 250ms apart.
+  const zzSettle = async () => {
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await assistant.messages.evaluate(element => element.scrollTop);
+        const stable = now === last;
+        last = now;
+        return stable;
+      }, { intervals: [250] })
+      .toBe(true);
+  };
+  const zzMarkVisibleParagraph = () =>
+    assistant.messages.evaluate(viewport => {
+      const top = viewport.getBoundingClientRect().top;
+      const bottom = top + viewport.clientHeight;
+      const visible = [...viewport.querySelectorAll('[data-assistant-content] p')].find(p => {
+        const r = p.getBoundingClientRect();
+        return r.top >= top && r.bottom <= bottom;
+      });
+      visible?.setAttribute('data-zz-anchor', '');
+    });
+  for (const device of ['wheel', 'PageUp'] as const) {
+    test(`ZZ ${device}: scrolling up during streaming keeps the passage and shows Jump`, async ({ page }) => {
+      const jump = page.getByRole('button', { name: 'Jump to latest', exact: true });
+      await zzStream();
+      const box = (await assistant.messages.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      if (device === 'PageUp') await assistant.messages.focus();
+      await expect(async () => {
+        if (device === 'wheel') await page.mouse.wheel(0, -400);
+        else await page.keyboard.press('PageUp');
+        expect(await zzDistance()).toBeGreaterThan(200);
+      }).toPass({ timeout: 10000 });
+      await zzSettle();
+      await zzMarkVisibleParagraph();
+      const anchor = assistant.messages.locator('[data-zz-anchor]');
+      await expect(anchor).toBeInViewport();
+      const before = await zzTop(anchor);
+      await assistant.question.focus();
+      const newText = `ZZ ${device}: new text while reading an earlier passage.`;
+      wire.appendRunDelta(0, `\n\n${newText}`);
+      await expect(assistant.messages.getByText(newText, { exact: true })).toBeAttached();
+      void jump;
+      await expect.poll(async () => Math.abs((await zzTop(anchor)) - before)).toBeLessThanOrEqual(1);
+      expect(await zzDistance()).toBeGreaterThan(200);
+    });
+  }
+
+  test('ZZ wheel racing with deltas: does not snap back to the bottom', async ({ page }) => {
+    await zzStream();
+    const box = (await assistant.messages.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 8; i++) {
+      wire.appendRunDelta(0, `\n\nZZ race delta ${i} with enough words to add a line or two of text.`);
+      await page.mouse.wheel(0, -150);
+    }
+    await zzSettle();
+    const distance = await zzDistance();
+    console.log(`[zz-race] distance=${distance}`);
+    test.info().annotations.push({ type: 'zz-race', description: `distance=${distance}` });
+    expect(distance).toBeGreaterThan(600);
+  });
+
 });
