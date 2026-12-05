@@ -202,7 +202,7 @@ const LoadableImage = ({ url, alt, title, occurrence }: LoadableImageProps) => {
   }, [failed]);
 
   return (
-    <span ref={placeholderRef} className={styles.imagePlaceholder} data-assistant-image={JSON.stringify([url.href, alt])}>
+    <span ref={placeholderRef} className={styles.imagePlaceholder}>
       <span ref={descriptionRef} tabIndex={-1} className={styles.loadableImageDescription}>
         Image description: {alt || 'No description provided.'}
       </span>
