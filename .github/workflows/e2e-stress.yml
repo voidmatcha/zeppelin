@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: [chromium]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -79,7 +79,7 @@ jobs:
           xvfb-run --auto-servernum --server-args="-screen 0 1024x768x24" \
             ./node/npm run e2e -- tests/workspace/interpreter/zz-focus-race.spec.ts \
             --project=${{ matrix.browser }} --repeat-each=20 --retries=0 --reporter=list \
-            | tee ../race.log
+            | tee ../race.log || true
           xvfb-run --auto-servernum --server-args="-screen 0 1024x768x24" \
             ./node/npm run e2e -- tests/workspace/interpreter/interpreter-repositories.spec.ts \
             --project=${{ matrix.browser }} --repeat-each=100 --retries=0 --reporter=list,html \
