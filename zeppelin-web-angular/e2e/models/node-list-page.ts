@@ -35,10 +35,12 @@ export class NodeListPage extends BasePage {
 
   async clickImportNote(): Promise<void> {
     await this.importNoteButton.click();
+    await this.waitForModalOpened();
   }
 
   async clickCreateNewNote(): Promise<void> {
     await this.createNewNoteButton.click();
+    await this.waitForModalOpened();
   }
 
   noteLinkByName(noteName: string): Locator {
