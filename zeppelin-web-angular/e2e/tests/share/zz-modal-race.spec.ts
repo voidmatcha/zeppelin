@@ -44,7 +44,13 @@ const holdModalFocus = (page: Page) =>
 
 const raceLog = (page: Page) => page.evaluate(() => (window as unknown as { __race: string[] }).__race);
 
+// The create-note input has `autofocus`, so it can already hold focus when fill() starts and fill()
+// then fires no focusin. ng-zorro moves focus to the host one frame after opening anyway, so start
+// from a blurred input to let the held host focus land inside fill().
+const blurInput = (input: Locator) => input.evaluate((el: HTMLElement) => el.blur());
+
 const expectRawFillLost = async (page: Page, input: Locator) => {
+  await blurInput(input);
   await input.fill('race-value');
   await page.waitForTimeout(500);
   expect(await raceLog(page)).toContain('released-mid-fill');
@@ -52,6 +58,7 @@ const expectRawFillLost = async (page: Page, input: Locator) => {
 };
 
 const expectPageObjectFillKept = async (page: Page, input: Locator, fill: () => Promise<void>) => {
+  await blurInput(input);
   await fill();
   await page.waitForTimeout(500);
   expect(await raceLog(page)).toContain('released-mid-fill');

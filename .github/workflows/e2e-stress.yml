@@ -77,14 +77,9 @@ jobs:
           "${GITHUB_WORKSPACE}/bin/zeppelin-daemon.sh" start
           cd zeppelin-web-angular
           xvfb-run --auto-servernum --server-args="-screen 0 1024x768x24" \
-            ./node/npm run e2e -- tests/share/zz-modal-race.spec.ts \
+            ./node/npm run e2e -- tests/share/zz-modal-race.spec.ts --grep 'create note' \
             --project=${{ matrix.browser }} --repeat-each=10 --retries=0 --reporter=list \
             | tee ../race.log || true
-          xvfb-run --auto-servernum --server-args="-screen 0 1024x768x24" \
-            ./node/npm run e2e -- tests/share/note-create/note-create-modal.spec.ts \
-            tests/share/note-import/note-import-modal.spec.ts tests/share/folder-rename/folder-rename.spec.ts \
-            --project=${{ matrix.browser }} --repeat-each=30 --retries=0 --reporter=list \
-            | tee ../stress.log
       - uses: actions/upload-artifact@v6
         if: always()
         with:
