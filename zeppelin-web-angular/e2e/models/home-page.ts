@@ -105,6 +105,7 @@ export class HomePage extends BasePage {
   async clickCreateNewNote(): Promise<void> {
     await this.nodeList.createNewNoteLink.click({ timeout: 15000 });
     await this.createNoteModal.waitFor({ state: 'visible' });
+    await this.waitForModalOpened();
   }
 
   async createNote(notebookName: string): Promise<void> {
@@ -129,6 +130,7 @@ export class HomePage extends BasePage {
 
   async clickImportNote(): Promise<void> {
     await this.nodeList.importNoteLink.click({ timeout: 15000 });
+    await this.waitForModalOpened();
   }
 
   async filterNotes(searchTerm: string): Promise<void> {

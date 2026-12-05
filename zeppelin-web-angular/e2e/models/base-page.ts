@@ -94,6 +94,25 @@ export class BasePage {
     }
   }
 
+  // ng-zorro (21.x) moves focus into a modal one frame after it opens and again when its opening
+  // animation ends. Text typed before then can be lost, so wait until a modal is open and none is
+  // still opening (.ant-zoom-enter), then two more frames for focus scheduled after render or
+  // without animation. If ng-zorro renames that class, this check passes at once.
+  async waitForModalOpened(): Promise<void> {
+    await expect
+      .poll(
+        () =>
+          this.page.evaluate(
+            () => !!document.querySelector('.ant-modal') && !document.querySelector('.ant-modal.ant-zoom-enter')
+          ),
+        { message: 'modal did not finish opening', timeout: 10000 }
+      )
+      .toBe(true);
+    await this.page.evaluate(
+      () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+  }
+
   async fillAndVerifyInput(
     locator: Locator,
     value: string,
@@ -104,22 +123,21 @@ export class BasePage {
     await expect(locator).toBeVisible({ timeout });
     await expect(locator).toBeEnabled({ timeout: 5000 });
 
-    // Ant-modal autofocus + Angular form initialization race: any of fill / type /
-    // pressSequentially can land BEFORE the form-control's initial value sync,
-    // after which Angular silently resets the input back to the model's initial
-    // value (placeholder). ng-dirty is set but the visible value is wrong.
+    if (await locator.evaluate(el => !!el.closest('nz-modal-container'))) {
+      // In the modals these tests use, the only thing that loses the text is ng-zorro moving focus
+      // while the modal opens. Once that is over, a single fill is enough.
+      await this.waitForModalOpened();
+      await locator.fill(value);
+      await expect(locator).toHaveValue(value, { timeout: 5000 });
+      return;
+    }
+
+    // Outside modals, keep retrying until the value sticks. No cause has been pinned down there,
+    // so the retry stays.
     await expect(async () => {
       await locator.click();
       await locator.fill(value);
-      await locator.evaluate((el: HTMLInputElement) => {
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      // Verify the value stuck — if Angular reset it, this throws and toPass retries.
-      const actual = await locator.inputValue();
-      if (actual !== value) {
-        throw new Error(`fillAndVerifyInput retry: expected "${value}" got "${actual}"`);
-      }
+      await expect(locator).toHaveValue(value, { timeout: 1000 });
     }).toPass({ timeout: 15000, intervals: [200, 500, 1000, 2000] });
   }
 }
