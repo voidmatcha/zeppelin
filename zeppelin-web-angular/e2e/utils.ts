@@ -12,7 +12,7 @@
 
 import { globSync } from 'fs';
 import { join, sep } from 'path';
-import { test, expect, Page, TestInfo } from '@playwright/test';
+import { test, expect, Download, Page, TestInfo } from '@playwright/test';
 import { LoginTestUtil, TestCredentials } from './models/login-page.util';
 import { E2E_TEST_FOLDER } from './models/base-page';
 import { LoginPage } from './models/login-page';
@@ -155,6 +155,12 @@ export const getCoverageTransformPaths = (
     .filter(componentPath => !excluded.has(componentPath))
     .sort();
 };
+
+// WebKit on macOS reports a downloaded file name in decomposed Unicode (NFD), so a name with
+// Hangul or accents does not equal the composed string the test built. Compare names through this.
+export const downloadFilename = (download: Download): string =>
+  // eslint-disable-next-line no-restricted-syntax
+  download.suggestedFilename().normalize('NFC');
 
 export const waitForUrlNotContaining = async (page: Page, fragment: string) => {
   await page.waitForLoadState('domcontentloaded', { timeout: 10000 });
