@@ -260,7 +260,15 @@ module.exports = tseslint.config(
       // Lowered from the preset's error: 13 networkidle waits and 9 extracted-value assertions already exist,
       // and `ng lint` exits 0 on warnings.
       'playwright/prefer-web-first-assertions': 'warn',
-      'playwright/no-networkidle': 'warn'
+      'playwright/no-networkidle': 'warn',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[property.name='suggestedFilename'], MemberExpression[property.value='suggestedFilename']",
+          message: 'Use downloadFilename() from e2e/utils: WebKit on macOS returns the name in NFD.'
+        }
+      ]
     }
   },
   {
