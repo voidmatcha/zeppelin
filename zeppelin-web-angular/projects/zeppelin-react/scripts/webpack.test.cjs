@@ -11,15 +11,45 @@
  */
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { test } = require('node:test');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
+const webpack = require('webpack');
+const { EmitIndexHtmlPlugin } = require('./emit-index-html-plugin.cjs');
 const webpackConfig = require('../webpack.config.js');
 
-test('disable HTML minification while html-minifier-terser advisories are allowlisted', () => {
+test('the remote emits its index page', () => {
   const { plugins } = webpackConfig({}, { mode: 'production' });
-  const html = plugins.filter(plugin => plugin instanceof HtmlWebpackPlugin);
-  assert.ok(html.length > 0);
-  for (const plugin of html) {
-    assert.equal(plugin.userOptions.minify, false);
-  }
+  assert.equal(plugins.filter(plugin => plugin instanceof EmitIndexHtmlPlugin).length, 1);
+});
+
+test('the index page loads every entry file from the public path', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'emit-index-html-'));
+  t.after(() => fs.rmSync(directory, { recursive: true }));
+  const template = path.join(directory, 'template.html');
+  fs.writeFileSync(path.join(directory, 'entry.js'), 'console.log(1);');
+  fs.writeFileSync(template, '<head><title>t</title></head><body></body>');
+
+  const stats = await new Promise((resolve, reject) =>
+    webpack(
+      {
+        mode: 'production',
+        context: directory,
+        entry: { a: './entry.js', b: './entry.js' },
+        output: { path: path.join(directory, 'dist'), publicPath: '/assets/react/' },
+        plugins: [new EmitIndexHtmlPlugin(template)]
+      },
+      (error, result) => (error ? reject(error) : resolve(result))
+    )
+  );
+
+  assert.equal(stats.hasErrors(), false);
+  assert.equal(
+    fs.readFileSync(path.join(directory, 'dist/index.html'), 'utf8'),
+    '<head><title>t</title>' +
+      '<script defer src="/assets/react/a.js"></script>' +
+      '<script defer src="/assets/react/b.js"></script>' +
+      '</head><body></body>'
+  );
 });

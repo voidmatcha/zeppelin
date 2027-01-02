@@ -11,9 +11,9 @@
  */
 
 const ModuleFederationPlugin = require('webpack/lib/container/ModuleFederationPlugin');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 const { VanillaExtractPlugin } = require('@vanilla-extract/webpack-plugin');
+const { EmitIndexHtmlPlugin } = require('./scripts/emit-index-html-plugin.cjs');
 
 module.exports = (_env, argv) => {
   const isProduction = argv.mode === 'production';
@@ -87,11 +87,7 @@ module.exports = (_env, argv) => {
           './NotebookReadSkeleton': './src/pages/NotebookReadSkeleton'
         }
       }),
-      new HtmlWebpackPlugin({
-        template: './src/index.html',
-        // Keep html-minifier-terser inactive while its advisories are in audit-ci.jsonc.
-        minify: false
-      })
+      new EmitIndexHtmlPlugin(path.resolve(__dirname, 'src/index.html'))
     ],
     output: {
       path: path.resolve(__dirname, 'dist'),
