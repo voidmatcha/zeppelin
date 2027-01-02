@@ -25,8 +25,6 @@ on:
       - 'zeppelin-web-angular/.nvmrc'
       - 'zeppelin-web-angular/pom.xml'
       - 'zeppelin-web-angular/projects/zeppelin-react/audit-ci.jsonc'
-      - 'zeppelin-web-angular/projects/zeppelin-react/patches/**'
-      - 'zeppelin-web-angular/projects/zeppelin-react/scripts/check-braces-patch.cjs'
       - 'zeppelin-web-angular/projects/zeppelin-react/package.json'
       - 'zeppelin-web-angular/projects/zeppelin-react/package-lock.json'
 
@@ -71,11 +69,9 @@ jobs:
       - name: Set up npm
         run: npm install --global npm@11.21.1
 
-      - name: Install and verify patched dependencies
+      - name: Install dependencies
         working-directory: ${{ env.PACKAGE_DIRECTORY }}
-        run: |
-          npm ci --ignore-scripts --no-audit
-          npm run apply:patches
+        run: npm ci --ignore-scripts --no-audit
 
       - id: audit
         name: Check npm audit
@@ -125,19 +121,7 @@ jobs:
       - name: Generate a lockfile-only fix
         if: steps.audit.outputs.needs_remediation == 'true'
         working-directory: ${{ env.PACKAGE_DIRECTORY }}
-        shell: bash
-        run: |
-          # npm audit fix still exits nonzero while the locally patched braces
-          # release is reported as vulnerable. The policy gate below checks
-          # that every other high/critical finding was actually fixed.
-          set +e
-          npm audit fix --package-lock-only --ignore-scripts --audit-level=high
-          fix_status=$?
-          set -e
-          if [[ ${fix_status} -ne 0 ]] && git diff --quiet -- package-lock.json; then
-            echo "::error::npm audit fix failed without updating the lockfile"
-            exit "${fix_status}"
-          fi
+        run: npm audit fix --package-lock-only --ignore-scripts --audit-level=high
 
       - name: Verify the generated diff
         if: steps.audit.outputs.needs_remediation == 'true'
@@ -161,7 +145,6 @@ jobs:
         working-directory: ${{ env.PACKAGE_DIRECTORY }}
         run: |
           npm ci --ignore-scripts --no-audit
-          npm run apply:patches
           npm run audit
           npm run lint
           npm test
@@ -317,7 +300,7 @@ jobs:
             echo
             echo '- `npm ci --ignore-scripts --no-audit` in `zeppelin-web-angular`'
             echo '- `npm ci --ignore-scripts --no-audit` in `zeppelin-web-angular/projects/zeppelin-react`'
-            echo '- `npm run apply:patches` and `npm run audit`'
+            echo '- `npm run audit`'
             echo '- `npm run lint`'
             echo '- `npm test`'
             echo '- `npm run build`'

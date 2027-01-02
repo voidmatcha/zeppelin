@@ -46,7 +46,6 @@ jobs:
         working-directory: zeppelin-web-angular/projects/zeppelin-react
         run: |
           npm ci --ignore-scripts --no-audit
-          npm run apply:patches
           npm run audit
 
   run-playwright-e2e-tests:
