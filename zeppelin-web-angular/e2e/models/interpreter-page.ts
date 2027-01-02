@@ -101,7 +101,8 @@ export class InterpreterItemPage {
     this.port = card.getByRole('spinbutton', { name: 'Port', exact: true });
     this.setPermission = card.getByRole('checkbox', { name: 'Set permission', exact: true });
     this.owners = card.getByTestId('interpreter-owners');
-    this.tooltip = page.locator('.ant-tooltip-inner:visible');
+    // The tooltip of the previous target can still be fading out.
+    this.tooltip = page.locator('.ant-tooltip:not([class*="-leave"]) .ant-tooltip-inner:visible');
     this.bindingMenu = page.locator('.ant-dropdown:visible');
     this.bindingMode = card.locator('.ant-dropdown-trigger').first();
   }

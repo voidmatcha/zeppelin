@@ -121,6 +121,8 @@ export class NotebookExtensionsPage {
 
   async selectRevision(field: Locator, label: string): Promise<void> {
     await field.click();
-    await this.page.getByText(`${label} - `, { exact: false }).filter({ visible: true }).click();
+    // The dropdown of the other field can still be closing.
+    const dropdown = this.page.locator('.ant-select-dropdown:not([class*="-leave"])');
+    await dropdown.getByText(`${label} - `, { exact: false }).filter({ visible: true }).click();
   }
 }

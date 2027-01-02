@@ -32,7 +32,8 @@ export class InterpreterRepositoryPage {
     this.repositoryTags = this.panel.getByTestId('interpreter-repository');
     this.createRepositoryTag = this.panel.getByTestId('create-interpreter-repository');
     this.closeIcons = page.locator('.anticon-close');
-    this.tooltip = page.locator('.ant-tooltip-inner:visible');
+    // The tooltip of the previous target can still be fading out.
+    this.tooltip = page.locator('.ant-tooltip:not([class*="-leave"]) .ant-tooltip-inner:visible');
     this.deleteDialog = page.getByRole('dialog').filter({
       has: page.getByText('Do you want to delete this repository?', { exact: true })
     });
