@@ -14,11 +14,14 @@ import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import { AppModule } from './app/app.module';
+import { provideLegacyMathJaxHub } from './app/share/math-jax/load-math-jax';
 import { environment } from './environments/environment';
 
 if (environment.production) {
   enableProdMode();
 }
+
+provideLegacyMathJaxHub();
 
 platformBrowserDynamic()
   .bootstrapModule(AppModule, { applicationProviders: [provideZoneChangeDetection()] })

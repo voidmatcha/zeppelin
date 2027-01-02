@@ -23,6 +23,7 @@ const load = async (): Promise<MathJaxApi> => {
   const root = `${window.location.origin}${window.location.pathname.replace(/\/$/, '')}/mathjax`;
   const global = window as unknown as { MathJax: unknown };
   global.MathJax = {
+    Hub: legacyHub,
     loader: { paths: { mathjax: root, fonts: `${root}/fonts` } },
     tex: {
       inlineMath: [['\\(', '\\)']],
@@ -43,6 +44,7 @@ const load = async (): Promise<MathJaxApi> => {
   });
   // MathJax replaces its configuration with the API.
   const mathJax = global.MathJax as MathJaxApi;
+  Object.assign(mathJax, { Hub: legacyHub });
   await mathJax.startup.promise;
   return mathJax;
 };
@@ -54,4 +56,52 @@ export const loadMathJax = (): Promise<MathJaxApi> => {
     throw error;
   });
   return loading;
+};
+
+type HubCallback = (() => unknown) | unknown[];
+
+const runHubCallback = (callback: HubCallback): unknown => {
+  if (typeof callback === 'function') {
+    return callback();
+  }
+  const [first, second, ...rest] = callback;
+  if (typeof first === 'function') {
+    return first(...callback.slice(1));
+  }
+  // ['method', object, ...data] or [object, function, ...data]
+  const [target, method] = typeof first === 'string' ? [second as Record<string, unknown>, first] : [first, second];
+  const fn = typeof method === 'string' ? (target as Record<string, unknown>)[method] : method;
+  return (fn as (...data: unknown[]) => unknown).apply(target, rest);
+};
+
+let hubQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * The part of the MathJax 2 API that saved notes and the output of older libraries, such as plotly, call from
+ * scripts. It does not load MathJax until something is typeset.
+ */
+const legacyHub = {
+  config: { menuSettings: { renderer: 'CHTML' } },
+  Config: () => undefined,
+  Configured: () => undefined,
+  setRenderer: () => undefined,
+  Typeset: async (target?: string | HTMLElement | Array<string | HTMLElement> | null, callback?: HubCallback) => {
+    const outputs = () => Array.from(document.querySelectorAll<HTMLElement>('[zeppelin-math-jax]'));
+    const elements = (target ? (Array.isArray(target) ? target : [target]) : outputs())
+      .map(item => (typeof item === 'string' ? document.getElementById(item) : item))
+      .filter((item): item is HTMLElement => !!item);
+    await (await loadMathJax()).typesetPromise(elements);
+    return callback && runHubCallback(callback);
+  },
+  Queue: (...callbacks: HubCallback[]) => {
+    for (const callback of callbacks) {
+      // A failed callback must not stop the ones of other outputs.
+      hubQueue = hubQueue.then(() => runHubCallback(callback)).catch(error => console.error(error));
+    }
+    return hubQueue;
+  }
+};
+
+export const provideLegacyMathJaxHub = (): void => {
+  (window as unknown as { MathJax: unknown }).MathJax = { Hub: legacyHub };
 };
