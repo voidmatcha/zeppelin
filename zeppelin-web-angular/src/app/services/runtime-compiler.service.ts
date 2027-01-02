@@ -38,6 +38,16 @@ export class DynamicTemplateError {
   constructor(public message: string) {}
 }
 
+// Angular keeps the module of a component that failed to compile in a global queue and reports the same
+// error again for the next component. Compile an empty one to take that error here.
+const discardFailedModule = () => {
+  try {
+    reflectComponentType(Component({ template: '' })(class EmptyComponent {}));
+  } catch {
+    // Already reported by the caller.
+  }
+};
+
 @Injectable({
   providedIn: 'root'
 })
@@ -89,6 +99,7 @@ export class RuntimeCompilerService {
       const moduleFactory = await this.compiler.compileModuleAsync(dynamicModule);
       return new DynamicTemplate(template, dynamicComponent, moduleFactory);
     } catch (e) {
+      discardFailedModule();
       throw new DynamicTemplateError(`${e}`);
     }
   }

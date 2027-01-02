@@ -186,13 +186,20 @@ it('reports template errors when compiling instead of when rendering', async () 
   );
 });
 
-it('does not let a broken template affect one that is compiled at the same time', async () => {
+it.each([
+  ['after a valid one', ['<div>{{ value }}</div>', '<div>{{ value | }}</div>'], ['fulfilled', 'rejected']],
+  ['before a valid one', ['<div>{{ value | }}</div>', '<div>{{ value }}</div>'], ['rejected', 'fulfilled']]
+])('keeps the error of a broken template to itself when it is compiled %s', async (_, templates, expected) => {
   TestBed.configureTestingModule({ providers: [provideZoneChangeDetection()] });
   const compiler = TestBed.inject(RuntimeCompilerService);
-  const [valid, broken] = await Promise.allSettled([
-    compiler.createAndCompileTemplate('A', '<div>{{ value }}</div>'),
-    compiler.createAndCompileTemplate('B', '<div>{{ value | }}</div>')
-  ]);
-  expect(valid.status).toBe('fulfilled');
-  expect(broken.status).toBe('rejected');
+  const compile = (template: string, index: number) => compiler.createAndCompileTemplate(`${index}`, template);
+
+  const concurrent = await Promise.allSettled(templates.map(compile));
+  expect(concurrent.map(result => result.status)).toEqual(expected);
+
+  const sequential = [];
+  for (const [index, template] of templates.entries()) {
+    sequential.push(...(await Promise.allSettled([compile(template, index)])));
+  }
+  expect(sequential.map(result => result.status)).toEqual(expected);
 });
