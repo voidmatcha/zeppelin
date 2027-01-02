@@ -111,6 +111,12 @@ module.exports = tseslint.config(
       // large, separate refactor, so the rule stays off for now.
       '@angular-eslint/prefer-inject': 'off',
 
+      // OFF since the Angular 22 upgrade. v22 made OnPush the default, so the
+      // migration stamped `ChangeDetectionStrategy.Eager` onto every component
+      // that relied on the old default; this rule errors on exactly those.
+      // Moving them to OnPush needs a per-component review -- a separate effort.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
+
       '@angular-eslint/prefer-output-readonly': 'error',
       '@typescript-eslint/adjacent-overload-signatures': 'off',
       '@typescript-eslint/array-type': 'off',

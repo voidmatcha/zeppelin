@@ -10,7 +10,16 @@
  * limitations under the License.
  */
 
-import { Compiler, Component, Injectable, NgModule, NgModuleFactory, Type } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Compiler,
+  Component,
+  Injectable,
+  NgModule,
+  NgModuleFactory,
+  reflectComponentType,
+  Type
+} from '@angular/core';
 
 import { RuntimeDynamicModuleModule } from '@zeppelin/core';
 import { NgZService } from './ng-z.service';
@@ -40,7 +49,13 @@ export class RuntimeCompilerService {
 
   public async createAndCompileTemplate(paragraphId: string, template: string): Promise<DynamicTemplate> {
     const ngZService = this.ngZService;
-    const dynamicComponent = Component({ template, selector: `dynamic-${paragraphId}`, standalone: false })(
+    const dynamicComponent = Component({
+      template,
+      selector: `dynamic-${paragraphId}`,
+      standalone: false,
+      // Server pushes mutate the component directly, so it must not use the OnPush default.
+      changeDetection: ChangeDetectionStrategy.Eager
+    })(
       class DynamicTemplateComponent {
         z = {
           set: (key: string, value: unknown, id: string) => ngZService.setContextValue(key, value, id),
@@ -68,8 +83,11 @@ export class RuntimeCompilerService {
 
     try {
       this.compiler.clearCache();
-      const compiledModule = await this.compiler.compileModuleAndAllComponentsAsync(dynamicModule);
-      return new DynamicTemplate(template, dynamicComponent, compiledModule.ngModuleFactory);
+      // Compiling the module does not compile its components, so do that here to report template errors.
+      // Keep it before the first await: a concurrent broken template would otherwise fail this one too.
+      reflectComponentType(dynamicComponent);
+      const moduleFactory = await this.compiler.compileModuleAsync(dynamicModule);
+      return new DynamicTemplate(template, dynamicComponent, moduleFactory);
     } catch (e) {
       throw new DynamicTemplateError(`${e}`);
     }

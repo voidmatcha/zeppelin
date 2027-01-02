@@ -11,7 +11,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -25,6 +25,6 @@ import { WorkspaceRoutingModule } from './workspace-routing.module';
 @NgModule({
   declarations: [WorkspaceComponent],
   imports: [CommonModule, WorkspaceRoutingModule, FormsModule, ShareModule, RouterModule],
-  providers: [provideHttpClient(withInterceptorsFromDi())]
+  providers: [provideHttpClient(withXhr(), withInterceptorsFromDi())]
 })
 export class WorkspaceModule {}

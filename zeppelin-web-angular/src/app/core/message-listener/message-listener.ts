@@ -10,13 +10,14 @@
  * limitations under the License.
  */
 
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscriber } from 'rxjs';
 
 import { Message, MessageReceiveDataTypeMap } from '@zeppelin/sdk';
 
 @Component({
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class MessageListenersManager implements OnDestroy {

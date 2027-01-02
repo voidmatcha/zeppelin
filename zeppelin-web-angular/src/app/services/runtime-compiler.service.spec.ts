@@ -11,14 +11,15 @@
  */
 
 import { NgComponentOutlet } from '@angular/common';
-import { Component, provideZoneChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { expect, it } from 'vitest';
 import { NgZService } from './ng-z.service';
-import { DynamicTemplate, RuntimeCompilerService } from './runtime-compiler.service';
+import { DynamicTemplate, DynamicTemplateError, RuntimeCompilerService } from './runtime-compiler.service';
 
 @Component({
   imports: [NgComponentOutlet],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template:
     '<ng-container *ngComponentOutlet="dynamic?.component; ngModuleFactory: dynamic?.moduleFactory"></ng-container>'
 })
@@ -175,4 +176,23 @@ it('propagates a native shared edit without resetting a different paragraph bind
   expect(aElement.querySelector('output')?.textContent).toBe('edited');
   expect(bElement.querySelector('output')?.textContent).toBe('draft');
   expect(cElement.querySelector('output')?.textContent).toBe('edited');
+});
+
+it('reports template errors when compiling instead of when rendering', async () => {
+  TestBed.configureTestingModule({ providers: [provideZoneChangeDetection()] });
+  const compiler = TestBed.inject(RuntimeCompilerService);
+  await expect(compiler.createAndCompileTemplate('A', '<div>{{ value | }}</div>')).rejects.toBeInstanceOf(
+    DynamicTemplateError
+  );
+});
+
+it('does not let a broken template affect one that is compiled at the same time', async () => {
+  TestBed.configureTestingModule({ providers: [provideZoneChangeDetection()] });
+  const compiler = TestBed.inject(RuntimeCompilerService);
+  const [valid, broken] = await Promise.allSettled([
+    compiler.createAndCompileTemplate('A', '<div>{{ value }}</div>'),
+    compiler.createAndCompileTemplate('B', '<div>{{ value | }}</div>')
+  ]);
+  expect(valid.status).toBe('fulfilled');
+  expect(broken.status).toBe('rejected');
 });

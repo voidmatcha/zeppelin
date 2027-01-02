@@ -2,7 +2,7 @@
   "extends": "./tsconfig.notebook-core.json",
   "compilerOptions": {
     "paths": {
-      "@zeppelin/notebook-core": ["../../../dist/zeppelin-notebook-core"]
+      "@zeppelin/notebook-core": ["../../dist/zeppelin-notebook-core"]
     }
   }
 }

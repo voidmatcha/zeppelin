@@ -10,7 +10,7 @@
  * limitations under the License.
  */
 
-import { Component, NgZone, provideZoneChangeDetection } from '@angular/core';
+import { ChangeDetectionStrategy, Component, NgZone, provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,7 @@ import { ReactRemoteLoaderService } from './react-remote-loader.service';
 
 @Component({
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div [zeppelin-react-mount]="module" [reactProps]="reactProps"></div>
   `

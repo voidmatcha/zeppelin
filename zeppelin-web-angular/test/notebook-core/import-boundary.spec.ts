@@ -36,6 +36,14 @@ import {
   readCompilerOptions
 } from './import-boundary';
 
+// The React remote still targets ES5 with its own TypeScript. The root compiler deprecates that target
+// and no longer includes every @types package by default, so set both for fixtures that must compile.
+const readReactFixtureOptions = (path: string): ts.CompilerOptions => ({
+  ...readCompilerOptions(path),
+  target: ts.ScriptTarget.ES2020,
+  types: ['node']
+});
+
 describe('notebook core import boundary', () => {
   it('runs the browser-dependent separate-build proof with the browser e2e gate', () => {
     const pom = readFileSync(resolve(zeppelinWebAngularRoot, 'pom.xml'), 'utf8');
@@ -128,8 +136,7 @@ describe('notebook core import boundary', () => {
       const options = {
         ...readCompilerOptions(resolve(sourceRoot, '../tsconfig.json')),
         rootDir: sourceRoot,
-        baseUrl: sourceRoot,
-        paths: { '@contract-helper': ['../framework.d.ts'] }
+        paths: { '@contract-helper': [helper] }
       };
       const specifier = form === 'alias' ? '@contract-helper' : '../framework';
       const declaration =
@@ -254,8 +261,7 @@ describe('notebook core import boundary', () => {
     );
     const options = {
       ...readCompilerOptions(resolve(zeppelinWebAngularRoot, 'projects/zeppelin-react/tsconfig.json')),
-      baseUrl: zeppelinWebAngularRoot,
-      paths: { '@built-core': ['dist/zeppelin-notebook-core/types/zeppelin-notebook-core.d.ts'] }
+      paths: { '@built-core': [builtDeclaration] }
     };
     const host = createFixtureHost(
       options,
@@ -425,7 +431,7 @@ describe('notebook core import boundary', () => {
         [route, `export { read } from './NotebookBoundaryFixture'; ${form === 'route' ? transport : ''}`],
         [barrel, "export type { NotebookCoreRemoteProps } from './notebookCoreContract';"]
       ]);
-      const options = readCompilerOptions(resolve(root, '../tsconfig.json'));
+      const options = readReactFixtureOptions(resolve(root, '../tsconfig.json'));
       const host = createFixtureHost(options, files);
       const roots = [consumer, route, barrel, ...reactNotebookCoreBoundaryFiles];
       expect(
@@ -459,7 +465,7 @@ describe('notebook core import boundary', () => {
       const consumer = resolve(root, 'NotebookBoundaryFixture.tsx');
       const source = `import type { NotebookCoreRemoteProps } from '@zeppelin/notebook-core';
       export const read = (props: NotebookCoreRemoteProps) => props.core.getSnapshot(); ${transport}`;
-      const options = readCompilerOptions(resolve(root, '../tsconfig.json'));
+      const options = readReactFixtureOptions(resolve(root, '../tsconfig.json'));
       const host = createFixtureHost(options, new Map([[consumer, source]]));
       expect(ts.getPreEmitDiagnostics(ts.createProgram([consumer], options, host))).toEqual([]);
       expect(findReactNotebookConsumerViolations([consumer], options, host)).toContain(`${consumer}: ${violation}`);
@@ -501,7 +507,7 @@ describe('notebook core import boundary', () => {
       const root = resolve(zeppelinWebAngularRoot, 'projects/zeppelin-react/src');
       const adapter = resolve(root, 'notebook/NotebookCoreProvider.tsx');
       const source = `${readFileSync(adapter, 'utf8')}\n${addition}\n`;
-      const options = readCompilerOptions(resolve(root, '../tsconfig.json'));
+      const options = readReactFixtureOptions(resolve(root, '../tsconfig.json'));
       const host = createFixtureHost(options, new Map([[adapter, source]]));
       expect(findReactNotebookConsumerViolations([adapter], options, host)).toContain(`${adapter}: ${violation}`);
     },
@@ -521,7 +527,7 @@ describe('notebook core import boundary', () => {
       [path, source],
       [helper, "export { webSocket } from 'rxjs/webSocket';"]
     ]);
-    const options = readCompilerOptions(resolve(dirname(path), '../tsconfig.json'));
+    const options = readReactFixtureOptions(resolve(dirname(path), '../tsconfig.json'));
     const host = createFixtureHost(options, files);
 
     expect(ts.getPreEmitDiagnostics(ts.createProgram([path], options, host))).toEqual([]);
@@ -628,8 +634,7 @@ describe('notebook core import boundary', () => {
     const path = resolve(sourceRoot, 'host-remote-contract.ts');
     const options = {
       ...readCompilerOptions(resolve(sourceRoot, '../tsconfig.json')),
-      baseUrl: sourceRoot,
-      paths: { '@test-contract': ['host-remote-contract.spec.ts'] }
+      paths: { '@test-contract': [resolve(sourceRoot, 'host-remote-contract.spec.ts')] }
     };
     expect(findViolations(path, "export * from '@test-contract';", forbiddenModulePrefixes, options)).toEqual([
       `${path}: import @test-contract`
@@ -705,7 +710,7 @@ describe('notebook core import boundary', () => {
     ['const browser = self as typeof self; export const socket = browser.WebSocket;', 'self']
   ])('rejects capturing a transport global in a local alias: %s', (source, owner) => {
     const path = reactNotebookCoreBoundaryFiles[1];
-    const options = readCompilerOptions(resolve(dirname(path), '../tsconfig.json'));
+    const options = readReactFixtureOptions(resolve(dirname(path), '../tsconfig.json'));
     const host = createFixtureHost(options, new Map([[path, source]]));
     expect(ts.getPreEmitDiagnostics(ts.createProgram([path], options, host))).toEqual([]);
     expect(findViolations(path, source, forbiddenReactNotebookCoreConsumerModulePrefixes)).toContain(
@@ -727,7 +732,7 @@ describe('notebook core import boundary', () => {
     'rejects wrapped transport globals: %s',
     (source, violation) => {
       const path = reactNotebookCoreBoundaryFiles[1];
-      const options = readCompilerOptions(resolve(dirname(path), '../tsconfig.json'));
+      const options = readReactFixtureOptions(resolve(dirname(path), '../tsconfig.json'));
       const host = createFixtureHost(options, new Map([[path, source]]));
       expect(ts.getPreEmitDiagnostics(ts.createProgram([path], options, host))).toEqual([]);
       expect(findViolations(path, source, forbiddenReactNotebookCoreConsumerModulePrefixes)).toContain(
@@ -787,8 +792,7 @@ describe('notebook core import boundary', () => {
     const path = resolve(sourceRoot, 'host-remote-contract.ts');
     const options = {
       ...readCompilerOptions(resolve(sourceRoot, '../tsconfig.json')),
-      baseUrl: zeppelinWebAngularRoot,
-      paths: { '@mount-data': ['projects/zeppelin-sdk/src/public-api.ts'] }
+      paths: { '@mount-data': [resolve(zeppelinWebAngularRoot, 'projects/zeppelin-sdk/src/public-api.ts')] }
     };
 
     expect(

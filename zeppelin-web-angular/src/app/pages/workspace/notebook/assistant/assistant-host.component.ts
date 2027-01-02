@@ -20,7 +20,8 @@ import {
   OnDestroy,
   OnInit,
   Output,
-  SimpleChanges
+  SimpleChanges,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { Subject, takeUntil } from 'rxjs';
@@ -36,6 +37,7 @@ import { AssistantSlots } from './assistant-slots';
       <div zeppelin-react-mount="./AssistantWorkspace" [reactProps]="assistantProps"></div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class AssistantHostComponent implements OnInit, OnChanges, DoCheck, OnDestroy {

@@ -11,7 +11,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, Injectable, NgModule } from '@angular/core';
+import { Component, Injectable, NgModule, ChangeDetectionStrategy } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterModule, RouterStateSnapshot } from '@angular/router';
@@ -53,6 +53,7 @@ declare global {
 @Component({
   selector: 'zeppelin-notebook-core-port-proof-app',
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <router-outlet></router-outlet>
     @if (notebookRouteActive) {
@@ -120,6 +121,7 @@ const findActivatedNotebookRoute = (root: ActivatedRouteSnapshot): ActivatedRout
 @Component({
   selector: 'zeppelin-notebook-core-port-proof',
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <button type="button" data-testid="publish-notebook-core-revision" (click)="publishRevision()">
       publish revision

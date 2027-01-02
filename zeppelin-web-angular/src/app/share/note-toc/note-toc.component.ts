@@ -10,7 +10,7 @@
  * limitations under the License.
  */
 
-import { Component, DoCheck, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, DoCheck, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { DatasetType, Note } from '@zeppelin/sdk';
 
 interface TocResult {
@@ -29,6 +29,7 @@ interface TocRow {
   selector: 'zeppelin-note-toc',
   templateUrl: './note-toc.component.html',
   styleUrls: ['./note-toc.component.less'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class NoteTocComponent implements OnInit, DoCheck {

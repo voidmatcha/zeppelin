@@ -63,7 +63,7 @@ export class NotebookTransportPage {
             window.notebookCapture.frames.push(JSON.parse(String(event.data)) as TransportEnvelope);
           });
         }
-        override send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+        override send(data: string | BufferSource | Blob): void {
           if (typeof data === 'string') window.notebookCapture.sent.push(JSON.parse(data) as TransportEnvelope);
           super.send(data);
         }

@@ -10,7 +10,7 @@
  * limitations under the License.
  */
 
-import { Component, ElementRef, OnDestroy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 
 import * as G2 from '@antv/g2';
 
@@ -20,6 +20,7 @@ import { Visualization } from './visualization';
 
 @Component({
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export abstract class G2VisualizationComponentBase implements OnDestroy {

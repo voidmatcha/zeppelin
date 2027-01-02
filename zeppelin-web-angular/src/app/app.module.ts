@@ -11,13 +11,14 @@
  */
 
 import { registerLocaleData } from '@angular/common';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import en from '@angular/common/locales/en';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { Router, RouterModule } from '@angular/router';
 
+import { provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
 import { en_US, NZ_I18N } from 'ng-zorro-antd/i18n';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzNotificationService } from 'ng-zorro-antd/notification';
@@ -73,7 +74,8 @@ registerLocaleData(en);
       provide: TRASH_FOLDER_ID_TOKEN,
       useValue: '~Trash'
     },
-    provideHttpClient(withInterceptorsFromDi())
+    provideNzDateFnsAdapter(),
+    provideHttpClient(withXhr(), withInterceptorsFromDi())
   ]
 })
 export class AppModule {}
