@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "..",
     "outDir": "../out-tsc/spec",
-    "types": ["mathjax", "node"],
+    "types": ["node"],
     "lib": ["es2018", "dom", "dom.iterable"]
   },
   "files": ["../node_modules/vite/client.d.ts"],

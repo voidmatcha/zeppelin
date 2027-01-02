@@ -2,7 +2,7 @@
   "extends": "../../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "../../../../out-tsc/notebook-core-port-proof",
-    "types": ["mathjax"]
+    "types": []
   },
   "files": ["main.ts"],
   "angularCompilerOptions": {

@@ -52,9 +52,14 @@
               "src/favicon.ico",
               "src/assets",
               {
-                "glob": "**/*",
+                "glob": "{tex-chtml.js,a11y/**/*,input/**/*,sre/**/*,ui/**/*}",
                 "input": "./node_modules/mathjax",
-                "output": "/"
+                "output": "/mathjax/"
+              },
+              {
+                "glob": "*/{chtml.js,chtml/**/*}",
+                "input": "./node_modules/@mathjax",
+                "output": "/mathjax/fonts/"
               },
               {
                 "glob": "**/*",
@@ -84,7 +89,7 @@
             "stylePreprocessorOptions": {
               "includePaths": ["src/styles/theme", "src/styles/theme/dark", "src/styles/theme/light"]
             },
-            "scripts": ["node_modules/mathjax/MathJax.js"]
+            "scripts": []
           },
           "configurations": {
             "production": {
