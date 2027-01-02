@@ -31,7 +31,6 @@ import { JoinedEditorOptions, NZ_CODE_EDITOR_CONFIG, ShareModule } from '@zeppel
 import { AppHttpInterceptor } from './app-http.interceptor';
 import { AppMessageInterceptor } from './app-message.interceptor';
 import { AppRoutingModule } from './app-routing.module';
-import { RUNTIME_COMPILER_PROVIDERS } from './app-runtime-compiler.providers';
 import { AppComponent } from './app.component';
 
 export const loadMonaco = () => {
@@ -45,7 +44,6 @@ registerLocaleData(en);
   bootstrap: [AppComponent],
   imports: [BrowserModule, FormsModule, ShareModule, AppRoutingModule, RouterModule],
   providers: [
-    ...RUNTIME_COMPILER_PROVIDERS,
     {
       provide: NZ_I18N,
       useValue: en_US

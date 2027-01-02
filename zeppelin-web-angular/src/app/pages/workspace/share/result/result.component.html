@@ -96,11 +96,7 @@
   @if (angularComponent) {
     <div>
       <ng-container
-        *ngComponentOutlet="
-          angularComponent.component;
-          ngModuleFactory: angularComponent.moduleFactory;
-          injector: injector
-        "
+        *ngComponentOutlet="angularComponent.component; ngModule: angularComponent.module; injector: injector"
       ></ng-container>
     </div>
   }

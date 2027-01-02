@@ -13,6 +13,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { expect, it } from 'vitest';
 import { NgZService } from './ng-z.service';
 import { DynamicTemplate, DynamicTemplateError, RuntimeCompilerService } from './runtime-compiler.service';
@@ -20,8 +21,7 @@ import { DynamicTemplate, DynamicTemplateError, RuntimeCompilerService } from '.
 @Component({
   imports: [NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template:
-    '<ng-container *ngComponentOutlet="dynamic?.component; ngModuleFactory: dynamic?.moduleFactory"></ng-container>'
+  template: '<ng-container *ngComponentOutlet="dynamic?.component; ngModule: dynamic?.module"></ng-container>'
 })
 class OutputHost {
   dynamic: DynamicTemplate | null = null;
@@ -202,4 +202,14 @@ it.each([
     sequential.push(...(await Promise.allSettled([compile(template, index)])));
   }
   expect(sequential.map(result => result.status)).toEqual(expected);
+});
+
+it('creates the module of the output so that its providers are available', async () => {
+  TestBed.configureTestingModule({ imports: [OutputHost], providers: [provideZoneChangeDetection()] });
+  const dynamic = await TestBed.inject(RuntimeCompilerService).createAndCompileTemplate('A', '<output></output>');
+  const fixture = TestBed.createComponent(OutputHost);
+  fixture.componentInstance.dynamic = dynamic;
+  fixture.detectChanges();
+  const output = fixture.debugElement.query(By.directive(dynamic.component));
+  expect(output.injector.get(dynamic.module, null)).toBeInstanceOf(dynamic.module);
 });

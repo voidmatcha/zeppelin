@@ -10,16 +10,10 @@
  * limitations under the License.
  */
 
-import {
-  ChangeDetectionStrategy,
-  Compiler,
-  Component,
-  Injectable,
-  NgModule,
-  NgModuleFactory,
-  reflectComponentType,
-  Type
-} from '@angular/core';
+// Registers the JIT compiler. Production bundles drop it unless it is imported.
+// eslint-disable-next-line import/no-unassigned-import
+import '@angular/compiler';
+import { ChangeDetectionStrategy, Component, Injectable, NgModule, reflectComponentType, Type } from '@angular/core';
 
 import { RuntimeDynamicModuleModule } from '@zeppelin/core';
 import { NgZService } from './ng-z.service';
@@ -30,7 +24,7 @@ export class DynamicTemplate {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public readonly component: Type<any>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public readonly moduleFactory: NgModuleFactory<any>
+    public readonly module: Type<any>
   ) {}
 }
 
@@ -52,10 +46,7 @@ const discardFailedModule = () => {
   providedIn: 'root'
 })
 export class RuntimeCompilerService {
-  constructor(
-    private compiler: Compiler,
-    private ngZService: NgZService
-  ) {}
+  constructor(private ngZService: NgZService) {}
 
   public async createAndCompileTemplate(paragraphId: string, template: string): Promise<DynamicTemplate> {
     const ngZService = this.ngZService;
@@ -92,12 +83,10 @@ export class RuntimeCompilerService {
     })(class DynamicModule {});
 
     try {
-      this.compiler.clearCache();
-      // Compiling the module does not compile its components, so do that here to report template errors.
-      // Keep it before the first await: a concurrent broken template would otherwise fail this one too.
+      // Angular compiles lazily. Do it here to report template errors, and before anything asynchronous:
+      // a concurrent broken template would otherwise fail this one too.
       reflectComponentType(dynamicComponent);
-      const moduleFactory = await this.compiler.compileModuleAsync(dynamicModule);
-      return new DynamicTemplate(template, dynamicComponent, moduleFactory);
+      return new DynamicTemplate(template, dynamicComponent, dynamicModule);
     } catch (e) {
       discardFailedModule();
       throw new DynamicTemplateError(`${e}`);
