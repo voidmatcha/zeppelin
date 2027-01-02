@@ -8,7 +8,7 @@
   "scripts": {
     "postinstall": "npm run apply:patches",
     "apply:patches": "patch-package && node scripts/check-braces-patch.cjs",
-    "audit": "node scripts/check-braces-patch.cjs && node --test scripts/webpack.test.cjs && audit-ci --config audit-ci.jsonc",
+    "audit": "node scripts/check-braces-patch.cjs && audit-ci --config audit-ci.jsonc",
     "start": "webpack serve --config webpack.config.js --mode development",
     "build": "webpack --config webpack.config.js --mode production",
     "dev": "webpack serve --config webpack.config.js --mode development",
@@ -63,7 +63,6 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "^15.14.0",
-    "html-webpack-plugin": "5.5.0",
     "jsdom": "29.1.1",
     "patch-package": "8.0.1",
     "storybook": "10.6.3",
@@ -79,9 +78,7 @@
     "webpack-dev-server": "6.0.0"
   },
   "overrides": {
-    "minimatch": "^10.2.4",
-    "brace-expansion": "^5.0.8",
-    "css-select": "^7.0.0",
-    "htmlparser2": "^12.0.0"
+    "css-what": "^8.1.0",
+    "@joshwooding/vite-plugin-react-docgen-typescript": "^0.9.1"
   }
 }

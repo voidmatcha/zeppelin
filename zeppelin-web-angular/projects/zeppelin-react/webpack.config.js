@@ -11,7 +11,6 @@
  */
 
 const ModuleFederationPlugin = require('webpack/lib/container/ModuleFederationPlugin');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 const { VanillaExtractPlugin } = require('@vanilla-extract/webpack-plugin');
 
@@ -23,7 +22,6 @@ module.exports = (_env, argv) => {
     entry: './src/main.ts',
     devServer: {
       port: 3001,
-      historyApiFallback: true,
       hot: false,
       liveReload: false,
       allowedHosts: 'all',
@@ -86,11 +84,6 @@ module.exports = (_env, argv) => {
           './AssistantWorkspace': './src/pages/AssistantWorkspace',
           './NotebookReadSkeleton': './src/pages/NotebookReadSkeleton'
         }
-      }),
-      new HtmlWebpackPlugin({
-        template: './src/index.html',
-        // Keep html-minifier-terser inactive while its advisories are in audit-ci.jsonc.
-        minify: false
       })
     ],
     output: {
