@@ -20,7 +20,7 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
-import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
+import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -84,7 +84,7 @@ const PIPES = [HumanizeBytesPipe];
     NzMenuModule,
     NzIconModule,
     NzInputModule,
-    NzDropDownModule,
+    NzDropdownModule,
     NzBadgeModule,
     NzGridModule,
     NzModalModule,

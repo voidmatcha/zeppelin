@@ -328,12 +328,7 @@
                 @if (mode !== 'view') {
                   @switch (control.get('type')?.value) {
                     @case ('textarea') {
-                      <textarea
-                        nz-input
-                        [nzAutosize]="{ maxRows: 3 }"
-                        formControlName="value"
-                        placeholder=""
-                      ></textarea>
+                      <textarea nz-input cdkTextareaAutosize formControlName="value" placeholder=""></textarea>
                     }
                     @case ('string') {
                       <input nz-input formControlName="value" placeholder="" />
@@ -397,12 +392,7 @@
                 <div class="edit-properties-value">
                   @switch (editingForm.control.get('type')?.value) {
                     @case ('textarea') {
-                      <textarea
-                        nz-input
-                        [nzAutosize]="{ maxRows: 3 }"
-                        formControlName="value"
-                        placeholder=""
-                      ></textarea>
+                      <textarea nz-input cdkTextareaAutosize formControlName="value" placeholder=""></textarea>
                     }
                     @case ('string') {
                       <input nz-input formControlName="value" placeholder="" />
@@ -472,12 +462,7 @@
                   <input nz-input formControlName="groupArtifactVersion" placeholder="" />
                 </td>
                 <td>
-                  <textarea
-                    nz-input
-                    formControlName="exclusions"
-                    placeholder=""
-                    [nzAutosize]="{ maxRows: 3 }"
-                  ></textarea>
+                  <textarea nz-input formControlName="exclusions" placeholder="" cdkTextareaAutosize></textarea>
                 </td>
                 <td>
                   <button
@@ -511,7 +496,7 @@
                   nz-input
                   formControlName="exclusions"
                   placeholder="(Optional) comma separated groupId:artifactId list"
-                  [nzAutosize]="{ maxRows: 3 }"
+                  cdkTextareaAutosize
                 ></textarea>
               </td>
               <td>

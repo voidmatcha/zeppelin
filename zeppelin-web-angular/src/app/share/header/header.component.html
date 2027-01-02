@@ -83,7 +83,8 @@
     </div>
   }
   <div class="search">
-    <nz-input-group [nzPrefixIcon]="'search'">
+    <nz-input-wrapper>
+      <i nz-icon nzInputPrefix nzType="search" nzTheme="outline"></i>
       <input
         type="text"
         nz-input
@@ -92,7 +93,7 @@
         (keyup.enter)="onSearch()"
         [(ngModel)]="queryStr"
       />
-    </nz-input-group>
+    </nz-input-wrapper>
     <datalist id="search-history">
       @for (item of searchHistory; track item) {
         <option [value]="item"></option>

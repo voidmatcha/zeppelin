@@ -17,17 +17,19 @@
         <nz-form-item>
           <nz-form-label nzRequired>User Name</nz-form-label>
           <nz-form-control>
-            <nz-input-group nzPrefixIcon="user">
+            <nz-input-wrapper>
+              <i nz-icon nzInputPrefix nzType="user" nzTheme="outline"></i>
               <input nz-input [(ngModel)]="userName" placeholder="User Name" name="userName" required />
-            </nz-input-group>
+            </nz-input-wrapper>
           </nz-form-control>
         </nz-form-item>
         <nz-form-item>
           <nz-form-label nzRequired>Password</nz-form-label>
           <nz-form-control>
-            <nz-input-group nzPrefixIcon="lock">
+            <nz-input-wrapper>
+              <i nz-icon nzInputPrefix nzType="lock" nzTheme="outline"></i>
               <input nz-input [(ngModel)]="password" placeholder="Password" name="password" type="password" required />
-            </nz-input-group>
+            </nz-input-wrapper>
           </nz-form-control>
         </nz-form-item>
         <nz-form-item>

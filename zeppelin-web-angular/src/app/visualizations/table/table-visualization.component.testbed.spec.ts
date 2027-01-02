@@ -14,7 +14,7 @@
 import { NO_ERRORS_SCHEMA, provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
+import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { describe, expect, it } from 'vitest';
 
@@ -36,7 +36,7 @@ const mountTable = async (transformed?: {
   ];
   await TestBed.configureTestingModule({
     declarations: [TableVisualizationComponent],
-    imports: [FormsModule, NzDropDownModule, NzTableModule],
+    imports: [FormsModule, NzDropdownModule, NzTableModule],
     providers: [
       provideZoneChangeDetection(),
       { provide: VISUALIZATION, useValue: { transformed: transformed ?? { columns: ['city', 'sales'], rows } } }

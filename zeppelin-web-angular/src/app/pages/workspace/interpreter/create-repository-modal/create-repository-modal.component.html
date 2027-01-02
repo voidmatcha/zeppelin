@@ -23,11 +23,9 @@
   <nz-form-item>
     <nz-form-label [nzSpan]="6" nzRequired>URL</nz-form-label>
     <nz-form-control nz-col [nzSpan]="16">
-      <nz-input-group [nzAddOnBefore]="addOnBeforeTemplate">
-        <input type="text" nz-input formControlName="url" placeholder="Repository url" />
-      </nz-input-group>
-      <ng-template #addOnBeforeTemplate>
+      <nz-input-wrapper>
         <nz-select
+          nzInputAddonBefore
           name="urlProtocol"
           data-testid="repository-url-protocol"
           [(ngModel)]="urlProtocol"
@@ -37,7 +35,8 @@
           <nz-option [nzLabel]="'https://'" [nzValue]="'https://'"></nz-option>
           <nz-option [nzLabel]="'file://'" [nzValue]="'file://'"></nz-option>
         </nz-select>
-      </ng-template>
+        <input type="text" nz-input formControlName="url" placeholder="Repository url" />
+      </nz-input-wrapper>
     </nz-form-control>
   </nz-form-item>
   <nz-form-item>

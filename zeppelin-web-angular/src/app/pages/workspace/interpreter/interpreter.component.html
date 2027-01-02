@@ -15,7 +15,8 @@
     Manage interpreters settings. You can create / edit / remove settings. Note can bind / unbind these interpreter
     settings.
   </ng-template>
-  <nz-input-group [nzPrefix]="prefixSearch">
+  <nz-input-wrapper>
+    <i nz-icon nzInputPrefix nzType="search" nzTheme="outline"></i>
     <input
       [(ngModel)]="searchInterpreter"
       (ngModelChange)="onSearchChange($event)"
@@ -23,8 +24,7 @@
       nz-input
       placeholder="Search interpreters..."
     />
-  </nz-input-group>
-  <ng-template #prefixSearch><i nz-icon nzType="search" nzTheme="outline"></i></ng-template>
+  </nz-input-wrapper>
   <ng-template #headerExtra>
     <button
       class="repository-trigger"

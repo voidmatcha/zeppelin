@@ -17,12 +17,10 @@
   <form class="header-form" nz-form [nzLayout]="'inline'" [formGroup]="form">
     <nz-form-item>
       <nz-form-control>
-        <nz-input-group [nzPrefix]="prefixSearch">
+        <nz-input-wrapper>
+          <i nz-icon nzInputPrefix nzType="search" nzTheme="outline"></i>
           <input formControlName="noteName" nz-input placeholder="Search jobs..." />
-        </nz-input-group>
-        <ng-template #prefixSearch>
-          <i nz-icon nzType="search" nzTheme="outline"></i>
-        </ng-template>
+        </nz-input-wrapper>
       </nz-form-control>
     </nz-form-item>
     <nz-form-item>

@@ -56,6 +56,15 @@
     margin-bottom: 5px;
   }
 
+  // CDK sets the height of the text alone, so antd's border-box would cut off the last row.
+  // Grow up to three rows. CDK's own row limit measures antd's min-height as one row.
+  textarea.cdk-textarea-autosize {
+    box-sizing: content-box;
+    width: calc(100% - 2 * (@input-padding-horizontal-base + 1px));
+    min-height: 22px;
+    max-height: 66px;
+  }
+
   form td textarea.ant-input {
     margin-bottom: 0;
     resize: none;

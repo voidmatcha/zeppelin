@@ -23,9 +23,10 @@
       Create new Note
     </button>
   </h4>
-  <nz-input-group [nzPrefixIcon]="'search'" nzSize="small">
+  <nz-input-wrapper>
+    <i nz-icon nzInputPrefix nzType="search" nzTheme="outline"></i>
     <input type="text" nz-input placeholder="Filter" nzSize="small" [(ngModel)]="searchValue" />
-  </nz-input-group>
+  </nz-input-wrapper>
   <nz-tree [nzData]="nodes" [nzSearchValue]="searchValue" [nzTreeTemplate]="treeTpl"></nz-tree>
   <ng-template #treeTpl let-node>
     <span
